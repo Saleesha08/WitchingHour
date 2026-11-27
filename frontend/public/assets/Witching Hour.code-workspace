@@ -1,0 +1,20 @@
+{
+	"folders": [
+		{
+			"path": "../../.."
+		},
+		{
+			"path": "../../../../APIGames/GameEngineAPI"
+		},
+		{
+			"path": "../../../../FrogFortune"
+		},
+		{
+			"path": "../../../../FeedingFranzee"
+		},
+		{
+			"path": "../../../../CrabAttack"
+		}
+	],
+	"settings": {}
+}

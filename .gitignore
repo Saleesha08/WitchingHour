@@ -1,0 +1,10 @@
+node_modules/
+dist/
+*.local
+*.tsbuildinfo
+
+bin/
+obj/
+*.user
+.vs/
+TestResults/

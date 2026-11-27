@@ -1,0 +1,1671 @@
+/* ---------- Tokens ---------- */
+:root {
+  --midnight: #080611;
+  --deep-purple: #190d32;
+  --violet: #7929e8;
+  --violet-bright: #b56aff;
+  --gold: #f5b942;
+  --amber: #ff8a24;
+  --text: #f6f0ff;
+  --text-muted: #b3a6cf;
+  --text-faint: #8a7da8;
+  --green: #5ff0a6;
+  --danger: #ff7a9c;
+
+  --surface: rgba(25, 13, 50, 0.82);
+  --surface-raised: #241349;
+  --surface-input: #120929;
+  --line: rgba(181, 106, 255, 0.2);
+  --line-strong: rgba(181, 106, 255, 0.42);
+
+  --font-display: 'Cinzel', Georgia, serif;
+  --font-body: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --radius: 12px;
+  --radius-small: 8px;
+  --header-height: 56px;
+  --bet-panel-height: 158px;
+  --gap: 10px;
+
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+  background: var(--midnight);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+h1, h2, h3, p, ol, ul {
+  margin: 0;
+  padding: 0;
+}
+
+button, input, select {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+code {
+  font-family: ui-monospace, Consolas, monospace;
+  color: var(--gold);
+  font-size: 0.92em;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.icon {
+  width: 20px;
+  height: 20px;
+}
+
+/* ---------- Layout ---------- */
+/* The app is a container: the layout's breakpoints (@container app) ask it, not the browser window, how wide it
+   is, and heights use var(--app-h, 100dvh). Normally it is the window's size. On a smaller screen (a lobby's
+   iframe, a short laptop window, a phone on its side, a portrait tablet) src/fitToScreen.ts lays it out bigger
+   and scales it down to fit, so the desktop layout stays as it is with no scrolling. A phone held upright keeps
+   its own layout. The dialogs open above the page at the screen's real size, so they still use the window's
+   units. */
+.app {
+  container: app / inline-size;
+  min-height: var(--app-h, 100dvh);
+  background:
+    radial-gradient(1100px 500px at 50% -10%, rgba(121, 41, 232, 0.22), transparent 70%),
+    var(--midnight);
+}
+
+html[data-fit='scaled'],
+html[data-fit='scaled'] body {
+  overflow: hidden;
+}
+
+/* Out of the page's flow, so its unscaled size can't make the page scrollable. */
+html[data-fit='scaled'] .app {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: var(--app-w);
+  height: var(--app-h);
+  overflow: hidden;
+  transform: scale(var(--app-scale));
+  transform-origin: 0 0;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr) 186px;
+  gap: var(--gap);
+  padding: var(--gap);
+  align-items: start;
+  max-width: 1880px;
+  margin: 0 auto;
+}
+
+.layout__center {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  min-width: 0;
+  /* The bet panels stack or sit side by side by this column's width. */
+  container: center / inline-size;
+}
+
+/* Two bet panels are taller than one; the scene above gives up the difference. */
+.layout__center:has(> .bet-panels[data-count='2']) {
+  --bet-panel-height: 206px;
+}
+
+.layout__left,
+.layout__right {
+  position: sticky;
+  top: calc(var(--header-height) + var(--gap));
+  height: calc(var(--app-h, 100dvh) - var(--header-height) - var(--gap) * 2);
+  min-height: 460px;
+  overflow-y: auto;
+}
+
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 14px;
+}
+
+.panel__title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: 0.06em;
+  color: var(--gold);
+  margin-bottom: 12px;
+}
+
+.empty {
+  color: var(--text-faint);
+  font-size: 13px;
+}
+
+/* ---------- Header ---------- */
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: var(--header-height);
+  padding: 0 12px;
+  background: rgba(8, 6, 17, 0.92);
+  border-bottom: 1px solid var(--line);
+  backdrop-filter: blur(8px);
+}
+
+/* The logo has a black background, so it hangs over the left column as a soft-edged emblem. */
+.header__logo {
+  position: absolute;
+  top: 66px;
+  left: calc(50% - min(50%, 940px) + 18px);
+  z-index: 1;
+  width: 224px;
+  height: auto;
+  pointer-events: none;
+  mask-image: radial-gradient(ellipse closest-side, #000 76%, transparent 100%);
+}
+
+.header__logo-space {
+  flex: none;
+  width: 248px;
+}
+
+.layout__left {
+  display: flex;
+  flex-direction: column;
+  padding: 150px 10px 14px;
+  overflow: hidden;
+}
+
+.header__spacer {
+  flex: 1;
+}
+
+.balance {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  padding: 2px 12px;
+  margin-right: 4px;
+  flex-shrink: 0;
+  background: var(--surface-input);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-small);
+  line-height: 1.2;
+}
+
+.balance__label {
+  color: var(--text-muted);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.balance__value {
+  color: var(--gold);
+  font-weight: 700;
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+
+.icon-button {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-small);
+  color: var(--text-muted);
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+
+.icon-button:hover {
+  background: var(--surface-raised);
+  border-color: var(--line);
+  color: var(--text);
+}
+
+.connection-banner {
+  padding: 6px 14px;
+  background: rgba(255, 138, 36, 0.14);
+  border-bottom: 1px solid rgba(255, 138, 36, 0.4);
+  color: #ffc792;
+  font-size: 13px;
+  text-align: center;
+}
+
+/* ---------- How to play ---------- */
+.how-to__steps {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.how-to__step {
+  display: flex;
+  gap: 10px;
+}
+
+.how-to__number {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: rgba(121, 41, 232, 0.28);
+  border: 1px solid var(--line-strong);
+  color: var(--gold);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.how-to__step h3 {
+  font-size: 13.5px;
+  font-weight: 650;
+  margin-bottom: 2px;
+}
+
+.how-to__step p,
+.how-to__note {
+  color: var(--text-muted);
+  font-size: 12.5px;
+}
+
+.how-to__note {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+/* ---------- Scene ---------- */
+.scene {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  height: clamp(340px, calc(var(--app-h, 100dvh) - var(--header-height) - var(--bet-panel-height) - var(--gap) * 3), 860px);
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  background: var(--deep-purple);
+  isolation: isolate;
+  contain: layout paint;
+}
+
+/* Full height and its natural width, so the part beyond the right edge can be panned into view. */
+.scene__background {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: auto;
+  min-width: 100%;
+  max-width: none;
+  height: 100%;
+  object-fit: cover;
+  object-position: left center;
+  will-change: transform;
+  user-select: none;
+  z-index: 0;
+}
+
+.scene__canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.scene__witch {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: auto;
+  object-fit: contain;
+  z-index: 3;
+  will-change: transform, opacity;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* Decoded and copied onto the witch canvas, never shown itself. */
+.scene__witch-source {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.scene[data-phase='CRASHED'] .scene__witch,
+.scene[data-phase='SETTLED'] .scene__witch {
+  filter: drop-shadow(0 0 22px rgba(181, 106, 255, 0.9)) brightness(0.8);
+}
+
+.scene__meta {
+  position: absolute;
+  top: 10px;
+  left: 12px;
+  right: 12px;
+  z-index: 5;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.scene__round {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(8, 6, 17, 0.55);
+  color: var(--text-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.scene__chips {
+  display: flex;
+  gap: 6px;
+}
+
+.scene__chip {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(8, 6, 17, 0.72);
+  border: 1px solid var(--line-strong);
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.scene__chip[data-status='CASHED_OUT'] {
+  color: var(--gold);
+  border-color: var(--gold);
+}
+
+.scene__chip[data-status='LOST'] {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+
+.scene__center {
+  position: absolute;
+  top: 8%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(92%, 640px);
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  pointer-events: none;
+}
+
+.multiplier--hidden {
+  display: none;
+}
+
+.multiplier__value {
+  display: inline-block;
+  font-family: var(--font-body);
+  font-size: clamp(44px, var(--app-w, 100vw) * 0.075, 96px);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  text-shadow: 0 2px 0 rgba(8, 6, 17, 0.6), 0 0 34px rgba(181, 106, 255, 0.75), 0 4px 22px rgba(8, 6, 17, 0.85);
+  transition: color 0.3s;
+}
+
+.multiplier__value[data-tier='medium'] {
+  color: var(--gold);
+  text-shadow: 0 2px 0 rgba(8, 6, 17, 0.6), 0 0 36px rgba(245, 185, 66, 0.7), 0 4px 22px rgba(8, 6, 17, 0.85);
+}
+
+.multiplier__value[data-tier='high'],
+.multiplier__value[data-tier='extreme'] {
+  color: #ffc25c;
+  text-shadow: 0 2px 0 rgba(8, 6, 17, 0.6), 0 0 46px rgba(255, 138, 36, 0.95), 0 4px 22px rgba(8, 6, 17, 0.85);
+}
+
+.scene[data-phase='CRASHED'] .multiplier__value,
+.scene[data-phase='SETTLED'] .multiplier__value {
+  color: #d9b7ff;
+  font-size: clamp(36px, var(--app-w, 100vw) * 0.056, 72px);
+  text-shadow: 0 2px 0 rgba(8, 6, 17, 0.6), 0 0 34px rgba(121, 41, 232, 0.95), 0 4px 22px rgba(8, 6, 17, 0.85);
+}
+
+.crash-title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(24px, var(--app-w, 100vw) * 0.042, 54px);
+  letter-spacing: 0.04em;
+  color: var(--text);
+  text-shadow: 0 0 26px rgba(181, 106, 255, 1), 0 3px 12px rgba(8, 6, 17, 0.95);
+}
+
+.status {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 12px 26px 14px;
+  border-radius: var(--radius);
+  background: rgba(8, 6, 17, 0.58);
+  border: 1px solid var(--line);
+  backdrop-filter: blur(3px);
+}
+
+.status__eyebrow {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.status__title {
+  font-size: 19px;
+  font-weight: 600;
+}
+
+.status__count {
+  font-size: clamp(50px, var(--app-w, 100vw) * 0.08, 88px);
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 26px rgba(181, 106, 255, 0.8);
+}
+
+.status__count[data-urgent='true'] {
+  color: var(--amber);
+  text-shadow: 0 0 26px rgba(255, 138, 36, 0.8);
+}
+
+.status__progress {
+  display: block;
+  width: 200px;
+  max-width: 100%;
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(181, 106, 255, 0.2);
+  overflow: hidden;
+}
+
+.status__progress span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, var(--violet-bright), var(--gold));
+  transform-origin: left;
+  transition: transform 0.1s linear;
+}
+
+.status__hint {
+  color: var(--text-muted);
+  font-size: 12.5px;
+}
+
+.cashout-toast {
+  display: flex;
+  flex-direction: column;
+  margin-top: 6px;
+  padding: 7px 20px;
+  border-radius: var(--radius);
+  background: linear-gradient(180deg, rgba(245, 185, 66, 0.3), rgba(255, 138, 36, 0.2)), rgba(8, 6, 17, 0.72);
+  border: 1px solid var(--gold);
+  box-shadow: 0 0 26px rgba(245, 185, 66, 0.45);
+}
+
+.cashout-toast__label {
+  color: var(--text);
+  font-size: 12.5px;
+}
+
+.cashout-toast__amount {
+  color: var(--gold);
+  font-size: 25px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Bet panel ---------- */
+.bet-panels {
+  display: grid;
+  gap: var(--gap);
+}
+
+.bet-panels[data-count='2'] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* Too narrow for two side by side: stack them. */
+@container center (max-width: 760px) {
+  .bet-panels[data-count='2'] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.bet-panel {
+  display: grid;
+  grid-template-columns: minmax(250px, 1.15fr) minmax(190px, 0.9fr) minmax(250px, 1.25fr);
+  grid-template-rows: 1fr auto;
+  grid-template-areas:
+    'amount auto button'
+    'amount auto status';
+  column-gap: 16px;
+  row-gap: 8px;
+  align-items: stretch;
+  min-height: var(--bet-panel-height);
+}
+
+.bet-panel__amount {
+  grid-area: amount;
+}
+
+.bet-panel__auto {
+  grid-area: auto;
+}
+
+.bet-panel__button {
+  grid-area: button;
+}
+
+.bet-panel__status {
+  grid-area: status;
+}
+
+.bet-panel__field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.field-label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  min-height: 24px;
+  color: var(--text-muted);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.stepper {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  height: 44px;
+  background: var(--surface-input);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-small);
+  overflow: hidden;
+}
+
+.stepper__button {
+  background: var(--surface-raised);
+  border: 0;
+  font-size: 21px;
+  line-height: 1;
+  transition: background 0.15s;
+}
+
+.stepper__button:hover:not(:disabled) {
+  background: var(--violet);
+}
+
+.stepper__button:disabled,
+.quick-bet:disabled {
+  opacity: 0.45;
+}
+
+.stepper__input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  text-align: center;
+  font-size: 17px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.stepper__input:focus-visible {
+  outline-offset: -2px;
+}
+
+.stepper__input:disabled {
+  color: var(--text-muted);
+}
+
+.stepper__input[aria-invalid='true'] {
+  color: var(--danger);
+}
+
+.quick-bets {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 5px;
+}
+
+.quick-bet {
+  min-height: 34px;
+  background: var(--surface-raised);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.quick-bet:hover:not(:disabled) {
+  border-color: var(--violet-bright);
+}
+
+.quick-bet[aria-pressed='true'] {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+
+.auto-input {
+  position: relative;
+  height: 44px;
+  background: var(--surface-input);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-small);
+}
+
+.auto-input[data-disabled='true'] {
+  opacity: 0.55;
+}
+
+.auto-input .stepper__input {
+  height: 100%;
+  padding-right: 22px;
+}
+
+.auto-input__suffix {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.payout-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  padding: 0 10px;
+  background: rgba(8, 6, 17, 0.4);
+  border-radius: 6px;
+  color: var(--text-muted);
+  font-size: 12.5px;
+}
+
+.payout-line__value {
+  color: var(--gold);
+  font-size: 15px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.primary-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 72px;
+  padding: 8px 12px;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  font-family: var(--font-display);
+  font-size: clamp(16px, var(--app-w, 100vw) * 0.016, 22px);
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  font-variant-numeric: tabular-nums;
+  transition: transform 0.08s, filter 0.15s, background 0.25s, box-shadow 0.25s, opacity 0.2s;
+}
+
+.primary-button:hover:not(:disabled) {
+  filter: brightness(1.1);
+}
+
+.primary-button:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+.primary-button[data-tone='idle'] {
+  background: var(--surface-raised);
+  border-color: var(--line);
+  color: var(--text-muted);
+}
+
+.primary-button[data-tone='bet'] {
+  background: linear-gradient(180deg, #9248f5, var(--violet));
+  border-color: var(--violet-bright);
+  color: var(--text);
+  box-shadow: 0 0 22px rgba(121, 41, 232, 0.55);
+}
+
+.primary-button[data-tone='bet']:disabled {
+  opacity: 0.5;
+  box-shadow: none;
+}
+
+.primary-button[data-tone='accepted'] {
+  background: rgba(121, 41, 232, 0.22);
+  border-color: var(--violet-bright);
+  color: var(--violet-bright);
+}
+
+.primary-button[data-tone='cashout'] {
+  background: linear-gradient(180deg, #ffd06b, var(--gold) 45%, var(--amber));
+  color: #2a1400;
+  box-shadow: 0 0 26px rgba(245, 185, 66, 0.6);
+}
+
+.primary-button[data-tone='won'] {
+  background: rgba(245, 185, 66, 0.16);
+  border-color: var(--gold);
+  color: var(--gold);
+}
+
+.primary-button[data-tone='lost'] {
+  background: rgba(255, 122, 156, 0.1);
+  border-color: rgba(255, 122, 156, 0.5);
+  color: var(--danger);
+}
+
+.spinner {
+  width: 18px;
+  height: 18px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.bet-status {
+  min-height: 36px;
+  color: var(--text-muted);
+  font-size: 12.5px;
+  text-align: center;
+}
+
+.bet-status__error {
+  color: var(--danger);
+}
+
+/*
+ * Two bet panels: each one is compact. Amount on the left with the button beside it, then auto
+ * cash-out and payout on one row, then the status line. These win over the single-panel rules at
+ * every width.
+ */
+.bet-panels[data-count='2'] .bet-panel {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: 1fr auto auto auto;
+  grid-template-areas:
+    'amount button'
+    'amount payout'
+    'autolabel autoinput'
+    'status status';
+  column-gap: 12px;
+  row-gap: 8px;
+  padding: 12px;
+}
+
+/* The auto cash-out label, its input and the payout each take their own cell. */
+.bet-panels[data-count='2'] .bet-panel__auto {
+  display: contents;
+}
+
+.bet-panels[data-count='2'] .bet-panel__auto > .field-label {
+  grid-area: autolabel;
+  justify-content: flex-start;
+  white-space: nowrap;
+}
+
+.bet-panels[data-count='2'] .bet-panel__auto > .auto-input {
+  grid-area: autoinput;
+}
+
+.bet-panels[data-count='2'] .bet-panel__auto > .payout-line {
+  grid-area: payout;
+}
+
+.bet-panels[data-count='2'] .bet-panel__amount {
+  gap: 6px;
+}
+
+.bet-panels[data-count='2'] .field-label {
+  min-height: 20px;
+}
+
+.bet-panels[data-count='2'] .stepper {
+  grid-template-columns: 38px minmax(0, 1fr) 38px;
+  height: 42px;
+}
+
+.bet-panels[data-count='2'] .quick-bets {
+  gap: 4px;
+}
+
+.bet-panels[data-count='2'] .quick-bet {
+  min-height: 32px;
+  padding: 0;
+  font-size: 12px;
+}
+
+.bet-panels[data-count='2'] .auto-input,
+.bet-panels[data-count='2'] .payout-line {
+  height: 36px;
+  min-height: 36px;
+}
+
+.bet-panels[data-count='2'] .primary-button {
+  min-height: 0;
+  padding: 8px 10px;
+  font-size: clamp(15px, var(--app-w, 100vw) * 0.0125, 19px);
+  text-align: center;
+  text-wrap: balance;
+}
+
+.bet-panels[data-count='2'] .bet-status {
+  min-height: 18px;
+  font-size: 12px;
+}
+
+/* ---------- Switch and form controls ---------- */
+.switch {
+  appearance: none;
+  flex: none;
+  position: relative;
+  width: 38px;
+  height: 22px;
+  margin: 0;
+  background: var(--surface-raised);
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.switch::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  background: var(--text-muted);
+  border-radius: 50%;
+  transition: transform 0.15s, background 0.15s;
+}
+
+.switch:checked {
+  background: var(--violet);
+}
+
+.switch:checked::after {
+  background: var(--gold);
+  transform: translateX(16px);
+}
+
+.switch:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.text-button {
+  background: none;
+  border: 0;
+  padding: 6px 2px;
+  color: var(--violet-bright);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.text-button:hover {
+  color: var(--text);
+}
+
+.secondary-button {
+  flex: none;
+  padding: 7px 14px;
+  background: var(--surface-raised);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-small);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.secondary-button:hover:not(:disabled) {
+  border-color: var(--gold);
+}
+
+.secondary-button:disabled {
+  opacity: 0.5;
+}
+
+.text-input {
+  flex: 1;
+  min-width: 0;
+  padding: 7px 10px;
+  background: var(--surface-input);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-small);
+}
+
+/* ---------- Results ---------- */
+.recent {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  height: 100%;
+  text-align: center;
+}
+
+/* Pushed to the bottom of the panel, however many results are above it. */
+.recent__all {
+  margin-top: auto;
+}
+
+/* Fills the panel down to the link. RecentResults renders only the rows that fit. */
+.recent__grid {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  grid-auto-rows: min-content;
+  align-content: start;
+  gap: 6px;
+  width: 100%;
+  margin-bottom: 8px;
+  overflow: hidden;
+}
+
+.result-chip {
+  display: inline-block;
+  padding: 4px 6px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  border: 1px solid transparent;
+}
+
+.result-chip[data-tier='low'] {
+  color: #b9a2dc;
+  background: rgba(121, 41, 232, 0.16);
+}
+
+.result-chip[data-tier='medium'] {
+  color: var(--gold);
+  background: rgba(245, 185, 66, 0.13);
+}
+
+.result-chip[data-tier='high'] {
+  color: var(--green);
+  background: rgba(95, 240, 166, 0.13);
+  border-color: rgba(95, 240, 166, 0.42);
+}
+
+.recent-strip {
+  display: none;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: var(--gap);
+  min-width: 0;
+}
+
+.recent-strip__list {
+  display: flex;
+  flex: 1;
+  gap: 5px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  min-width: 0;
+}
+
+.recent-strip__list::-webkit-scrollbar {
+  display: none;
+}
+
+.recent-strip__all {
+  flex: none;
+}
+
+/* ---------- Bets table ---------- */
+.tabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.tab {
+  padding: 8px 14px;
+  background: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  color: var(--text-muted);
+  font-size: 13.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.tab[aria-selected='true'] {
+  color: var(--gold);
+  border-bottom-color: var(--gold);
+}
+
+.bets-table__note {
+  margin-bottom: 8px;
+  color: var(--text-muted);
+  font-size: 12.5px;
+}
+
+/* Scrolls by wheel, touch and keyboard, with the scrollbar hidden. */
+.bets-table__scroll,
+.layout__left {
+  scrollbar-width: none;
+}
+
+.bets-table__scroll::-webkit-scrollbar,
+.layout__left::-webkit-scrollbar {
+  display: none;
+}
+
+.bets-table__scroll {
+  overflow-x: auto;
+  max-height: 340px;
+  overflow-y: auto;
+}
+
+.bets-table__empty {
+  padding: 18px 0;
+  text-align: center;
+}
+
+.bets-table__detail {
+  display: block;
+  color: var(--text-muted);
+  font-size: 11.5px;
+}
+
+/* Fills the side column, scrolling only the rows so nothing slides behind the logo. */
+.bets-table--compact {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.bets-table--compact .tab {
+  flex: 1 1 auto;
+  padding: 8px 2px;
+  font-size: 12.5px;
+  text-align: center;
+}
+
+.bets-table--compact .bets-table__note {
+  font-size: 11.5px;
+}
+
+.bets-table--compact .bets-table__scroll {
+  flex: 1;
+  min-height: 0;
+  max-height: none;
+}
+
+.bets-table--compact table {
+  font-size: 12.5px;
+}
+
+.bets-table--compact th,
+.bets-table--compact td {
+  padding-left: 4px;
+  padding-right: 4px;
+}
+
+.bets-table--compact .bets-table__detail {
+  white-space: normal;
+}
+
+.bets-table--compact .status-pill {
+  margin-right: 4px;
+  font-size: inherit;
+  white-space: nowrap;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+
+th {
+  position: sticky;
+  top: 0;
+  padding: 6px 10px;
+  background: #1a0e34;
+  color: var(--text-faint);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-align: left;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+td {
+  padding: 7px 10px;
+  border-top: 1px solid rgba(181, 106, 255, 0.1);
+  white-space: nowrap;
+}
+
+.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+tr[data-mine='true'] td {
+  background: rgba(121, 41, 232, 0.14);
+}
+
+.status-pill {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.status-pill[data-status='ACCEPTED'] {
+  color: var(--violet-bright);
+}
+
+.status-pill[data-status='CASHED_OUT'] {
+  color: var(--gold);
+}
+
+.status-pill[data-status='LOST'] {
+  color: var(--danger);
+}
+
+/* ---------- Dialogs ---------- */
+.dialog {
+  width: min(480px, calc(100vw - 24px));
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  background: var(--deep-purple);
+  color: var(--text);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+}
+
+.dialog::backdrop {
+  background: rgba(8, 6, 17, 0.72);
+  backdrop-filter: blur(3px);
+}
+
+.dialog__body {
+  padding: 14px 18px 20px;
+}
+
+.dialog__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.dialog__header h2 {
+  font-family: var(--font-display);
+  font-size: 19px;
+  color: var(--gold);
+}
+
+.dialog__hint {
+  margin-bottom: 8px;
+  color: var(--text-muted);
+  font-size: 12.5px;
+}
+
+.settings {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.settings h3 {
+  margin-top: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  color: var(--violet-bright);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.settings h3:first-child {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.setting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-height: 34px;
+  font-size: 14px;
+}
+
+.setting--toggle {
+  cursor: pointer;
+}
+
+.setting--stack {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+}
+
+.setting__row {
+  display: flex;
+  gap: 8px;
+}
+
+.setting input[type='range'] {
+  flex: 1;
+  max-width: 200px;
+  accent-color: var(--gold);
+}
+
+.setting select {
+  padding: 6px 10px;
+  background: var(--surface-input);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-small);
+}
+
+.history-list {
+  list-style: none;
+  max-height: 60dvh;
+  overflow-y: auto;
+}
+
+.history-list li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 4px;
+  border-top: 1px solid rgba(181, 106, 255, 0.12);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.history-list__round {
+  flex: 1;
+  color: var(--text);
+}
+
+.history-list__time {
+  color: var(--text-muted);
+}
+
+.history-list .result-chip {
+  min-width: 78px;
+}
+
+.fair {
+  max-height: calc(100dvh - 110px);
+  overflow-y: auto;
+}
+
+.fair h3 {
+  margin: 14px 0 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  color: var(--violet-bright);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.fair__row {
+  display: flex;
+  justify-content: space-between;
+  padding: 5px 0;
+  border-bottom: 1px solid rgba(181, 106, 255, 0.12);
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.fair__number {
+  color: var(--text);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.fair__seed {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 10px;
+}
+
+.fair__label {
+  color: var(--text-muted);
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* Click once to select the whole seed for copying. */
+.fair__value {
+  padding: 7px 9px;
+  background: var(--surface-input);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-small);
+  color: var(--text);
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  font-size: 11.5px;
+  word-break: break-all;
+  user-select: all;
+}
+
+.fair__check {
+  margin: 12px 0 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.fair__check--ok {
+  color: var(--green);
+}
+
+.fair__check--bad {
+  color: var(--danger);
+}
+
+/* ---------- Tablet ---------- */
+/* Smaller desktops: a narrower bets column, with the logo shrunk to match so it still sits centred over it. */
+@container app (min-width: 1181px) and (max-width: 1500px) {
+  .layout {
+    grid-template-columns: 180px minmax(0, 1fr) 186px;
+  }
+
+  .header__logo {
+    width: 164px;
+  }
+
+  .header__logo-space {
+    width: 188px;
+  }
+
+  /* Room for the logo above the tabs: its height is two thirds of its width. */
+  .layout__left {
+    padding-top: 110px;
+  }
+}
+
+@container app (max-width: 1180px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr) 150px;
+  }
+
+  /* No column to hang over here: fit inside the header, cropped to the wordmark. */
+  .header__logo {
+    position: static;
+    flex: none;
+    width: 150px;
+    height: 54px;
+    object-fit: cover;
+    object-position: 50% 58%;
+    mask-image: linear-gradient(180deg, transparent, #000 14%, #000 86%, transparent);
+  }
+
+  .header__logo-space {
+    display: none;
+  }
+
+  .bet-panel {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+    grid-template-rows: auto;
+    grid-template-areas:
+      'button button'
+      'status status'
+      'amount auto';
+  }
+
+  .primary-button {
+    min-height: 60px;
+  }
+
+  .bet-status {
+    min-height: 20px;
+  }
+
+  .scene {
+    height: clamp(320px, 52dvh, 620px);
+  }
+}
+
+/* ---------- Mobile ---------- */
+@container app (max-width: 760px) {
+  /* The app itself can't be styled from its own container query, so its children carry these. */
+  .app > * {
+    --header-height: 50px;
+    --gap: 8px;
+  }
+
+  .layout {
+    display: block;
+    padding: var(--gap);
+  }
+
+  /* No room on phones: History opens from the results strip, Provably Fair from Help. */
+  .layout__right,
+  .header__history,
+  .header__fair {
+    display: none;
+  }
+
+  .layout__center {
+    gap: var(--gap);
+  }
+
+  .recent-strip {
+    display: flex;
+  }
+
+  .layout__stage {
+    background: var(--midnight);
+    padding-bottom: 1px;
+  }
+
+  .scene {
+    height: clamp(230px, 42dvh, 400px);
+  }
+
+  .scene__center {
+    top: 12%;
+  }
+
+  .scene__meta {
+    top: 6px;
+    left: 8px;
+    right: 8px;
+  }
+
+  .status {
+    padding: 6px 16px 8px;
+  }
+
+  .status__title {
+    font-size: 15px;
+  }
+
+  .status__count {
+    font-size: 42px;
+  }
+
+  .status__progress {
+    width: 130px;
+  }
+
+  .status__hint {
+    display: none;
+  }
+
+  .header {
+    gap: 2px;
+    padding: 0 6px;
+  }
+
+  .header__logo {
+    width: 112px;
+    height: 48px;
+  }
+
+  .icon-button {
+    width: 36px;
+    height: 36px;
+  }
+
+  .balance {
+    padding: 1px 8px;
+    margin-right: 0;
+  }
+
+  .balance__value {
+    font-size: 14px;
+  }
+
+  .bet-panel {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'amount' 'auto' 'button' 'status';
+    gap: 12px;
+  }
+
+  .primary-button {
+    min-height: 60px;
+    font-size: 17px;
+  }
+
+  .quick-bet {
+    min-height: 42px;
+  }
+
+  .stepper,
+  .auto-input {
+    height: 48px;
+  }
+
+  .stepper {
+    grid-template-columns: 54px minmax(0, 1fr) 54px;
+  }
+
+  .tab {
+    flex: 1;
+    padding: 8px 4px;
+    text-align: center;
+  }
+
+  th,
+  td {
+    padding: 6px 7px;
+  }
+}
+
+/* Tall phones can pin the scene, keeping the multiplier and bet chip visible while scrolling. */
+@container app (max-width: 760px) {
+  @media (min-height: 620px) {
+    .layout__stage {
+      position: sticky;
+      top: var(--header-height);
+      z-index: 10;
+      padding-top: var(--gap);
+      margin-top: calc(var(--gap) * -1);
+    }
+  }
+}
+
+/* Very narrow phones. */
+@container app (max-width: 370px) {
+  .header__logo {
+    width: 84px;
+    height: 40px;
+  }
+}
+
+.app[data-reduced-motion='true'] *,
+.app[data-reduced-motion='true'] *::before,
+.app[data-reduced-motion='true'] *::after {
+  transition-duration: 0.01ms !important;
+}
